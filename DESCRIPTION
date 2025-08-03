@@ -14,8 +14,11 @@ Authors@R: c(
            comment = c(ORCID = "0000-0002-1274-4248")),
     person("Jiahao", "Cao", role = "aut"),
     person("Guanyu", "Hu", role = "aut"),
+    person("Anastasija", "Hu", role = "Tetereva"),
     person("Maria", "Grith", role = "aut")
   )
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2
 Encoding: UTF-8
+URL: https://github.com/EoghanONeill/FFBART
+BugReports: https://github.com/EoghanONeill/FFBART/issues
