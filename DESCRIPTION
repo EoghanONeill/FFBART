@@ -1,0 +1,21 @@
+Package: FFBART
+Type: Package
+Title: Function-on-Function BART
+Version: 1.0
+Date: 2025-07-23
+Description: Function-on-Function (and scalar) regression with Bayesian Additive Regression Trees
+License: GPL (>= 3)
+Imports: 
+    Rcpp (>= 1.1.0),
+    TruncatedNormal
+LinkingTo: Rcpp, RcppArmadillo
+Authors@R: c(
+    person("Eoghan", "O'Neill", , "oneill.eoghan.1@gmail.com", role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-1274-4248")),
+    person("Jiahao", "Cao", role = "aut"),
+    person("Guanyu", "Hu", role = "aut"),
+    person("Maria", "Grith", role = "aut")
+  )
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Encoding: UTF-8
