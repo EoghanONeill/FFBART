@@ -50,9 +50,14 @@ Rcpp::List do_functional_bart(const arma::mat& X,
                               Hypers& hypers,
                               const Opts& opts) {
 
+  Rcout << "Initialize. bart.cpp line 53\n";
+  
   std::vector<Node*> forest = init_forest(hypers);
   // In the original BART code, the start value is zero, so no predict needed.
+  Rcout << "predict. bart.cpp line 57\n";
   std::vector<arma::vec> Y_hat = predict(forest, X, WfuncTrain, hypers);
+    
+  Rcout << "Begin burn-in. bart.cpp line 59\n";
     
   // Do burn_in
   for(int i = 0; i < opts.num_burn; i++) {
@@ -67,6 +72,8 @@ Rcpp::List do_functional_bart(const arma::mat& X,
     }
   }
 
+  Rcout << "End burn-in. bart.cpp line 74\n";
+  
   // Make arguments to return
   std::vector<std::vector<arma::vec>> Y_hat_train(opts.num_save);
   std::vector<std::vector<arma::vec>> Y_hat_test(opts.num_save);
@@ -123,7 +130,8 @@ void IterateGibbs(std::vector<Node*>& forest,
                      const std::vector<arma::vec>& Y,
                      const Opts& opts) {
 
-
+  // Rcout << "Begin IterateGibbs. bart.cpp line 132\n";
+  
   // Rcout << "Backfitting trees";
   TreeBackfit(forest, Y_hat, hypers, X, WfuncTrain, Y, opts);
 
@@ -140,6 +148,8 @@ void TreeBackfit(std::vector<Node*>& forest, std::vector<arma::vec>& Y_hat, Hype
                   const arma::field<arma::field<arma::vec>>& WfuncTrain,
                   const std::vector<arma::vec>& Y,const Opts& opts) {
 
+  // Rcout << "Begin TreeBackfit. bart.cpp line 150\n";
+  
   double MH_BD = 0.7;
   double MH_PRIOR = 0.4;
 
@@ -155,12 +165,14 @@ void TreeBackfit(std::vector<Node*>& forest, std::vector<arma::vec>& Y_hat, Hype
     if(unif_rand() < MH_PRIOR) {
       // Rcout << "Prior step\n";
       forest[t] = draw_prior(forest[t], X, WfuncTrain, res, hypers);
+      // Rcout << "Done";
+      
     }
     // suppose do not draw from prior, if this guarantees to be a leaf?
     // suppose do draw from prior, is it guaranteed to not be a leaf?
     if(forest[t]->is_leaf || unif_rand() < MH_BD) {
       // Rcout << "BD step";
-        birth_death(forest[t], X, WfuncTrain, res, hypers);
+      birth_death(forest[t], X, WfuncTrain, res, hypers);
       // Rcout << "Done";
     }
     else {
@@ -193,6 +205,7 @@ Node* draw_prior(Node* tree, const arma::mat& X,
   tree_1->Root(hypers);
   // Rcout<< "Grow w.r.t. prior till stop\n";
   tree_1->GenBelow(hypers);
+  // Rcout<< "LogLT line 208\n";
   double loglik_after = LogLT(tree_1, Y, X, WfuncTrain, hypers);
   
   // Rcout<< "Do MH\n";
@@ -276,6 +289,8 @@ void node_death(Node* tree, const arma::mat& X,
                 const arma::field<arma::field<arma::vec>>& WfuncTrain,
                 const std::vector<arma::vec>& Y, Hypers& hypers) {
 
+  // Rcout << "node_death";
+  
   // Select branch to kill Children
   double p_not_grand = 0.0;
   Node* branch = death_node(tree, &p_not_grand);
@@ -298,6 +313,8 @@ void node_death(Node* tree, const arma::mat& X,
   branch->right = branch;
   branch->is_leaf = true;
 
+  // Rcout << "node_death log likelihood";
+  
   // Compute likelihood after
   double ll_after = LogLT(tree, Y, X, WfuncTrain,
                           hypers) + log(1.0 - leaf_prob);
@@ -446,6 +463,7 @@ List Do_Functional_Bart(const arma::mat& X,
     WfuncTest(i) = Wfunctempvec;
   }
   
+  Rcout << "Doing functional bart. Line 449\n";
   
   return do_functional_bart(X, 
                             WfuncTrain, // EON: functional training covariates

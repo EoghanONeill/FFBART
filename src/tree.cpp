@@ -307,15 +307,14 @@ void Node::GetW(const arma::mat& X,
                 const arma::field<arma::field<arma::vec>>& WfuncTrain, 
                 bool is_test,
                 const Hypers& hypers) {
-
+  // Rcout << "GetW. Line 310\n";
+  
   if(!is_leaf) {
 
     double weight = 0; 
     if(func_split){
-      weight = activation(X(i,var), val);
-    }else{
+      // Rcout << "GetW. Line 316\n";
       arma::field<arma::vec> tempvec = WfuncTrain(var);
-      
       arma::vec templincomb;
       if(is_test){
         arma::mat weightedphitemp = hypers.Phi_list_test[i].each_col() % basiscoeffs; // element-wise multiplication of each column
@@ -326,6 +325,10 @@ void Node::GetW(const arma::mat& X,
       }
       
       weight = funcactivation(tempvec(i), val, templincomb);
+    }else{
+      // Rcout << "GetW. Line 320\n";
+      weight = activation(X(i,var), val);
+      
     }
     left->current_weight = weight * current_weight;
     right->current_weight = (1 - weight) * current_weight;
@@ -452,22 +455,35 @@ void get_limits_below(Node* node) {
 std::vector<arma::vec> predict(Node* n, const arma::mat& X, 
                                const arma::field<arma::field<arma::vec>>& WfuncTrain,
                               const Hypers& hypers) {
-
+  // Rcout << "tree.cpp line 455\n";
+  
   std::vector<Node*> leafs = leaves(n);
   int num_leaves = leafs.size();
   int N = X.n_rows;
   std::vector<arma::vec> out(N);
+  // Rcout << "tree.cpp line 461\n";
+  
   for(int i = 0; i < N; i++) {
+    // Rcout << "tree.cpp line 464\n";
+    
     n->GetW(X,i,WfuncTrain, false, hypers);
+    // Rcout << "tree.cpp line 467\n";
+    
     for(int j = 0; j < num_leaves; j++) {
       if( (leafs[j]->current_weight)== 1.0 ){
+        // Rcout << "tree.cpp line 471\n";
+        // Rcout << "tree.cpp line 471\n";
+        
         // Find the leaf, and calculate the value
         out[i] = (hypers.Phi_list[i]) * (leafs[j]->mu);
+        // Rcout << "tree.cpp line 475\n";
+        
         break;
       }
     }
   }
-
+  // Rcout << "tree.cpp line 473\n";
+  
   return out;
 
 }
@@ -476,13 +492,17 @@ std::vector<arma::vec> predict(const std::vector<Node*>& forest,
                   const arma::field<arma::field<arma::vec>>& WfuncTrain,
                   const Hypers& hypers) {
 
+  // Rcout << "tree.cpp line 491\n";
+  
   std::vector<arma::vec> out = predict(forest[0], X, WfuncTrain, hypers);
   int num_tree = forest.size();
-
+  // Rcout << "tree.cpp line 495\n";
+  
   for(int t = 1; t < num_tree; t++) {
       out = out + predict(forest[t], X, WfuncTrain, hypers);
   }
-
+  // Rcout << "tree.cpp line 500\n";
+  
   return out;
 }
 
@@ -540,7 +560,8 @@ void GetSuffStats(Node* n, const std::vector<arma::vec>& R, const arma::mat& X,
                   std::vector<arma::vec>& mu_hat_vec, 
                   std::vector<arma::mat>& Omega_vec, std::vector<arma::mat>& Omega_inv_vec,
                   arma::uvec& CovAssign) {
-
+  // Rcout << "Begin GetSuffStats";
+  
   std::vector<Node*> leafs = leaves(n);
   uword num_leaves = leafs.size();
   vec mu_hat = solve(hypers.V_mu, hypers.mu_mu);
@@ -549,20 +570,27 @@ void GetSuffStats(Node* n, const std::vector<arma::vec>& R, const arma::mat& X,
     mu_hat_vec[j] = mu_hat;
     Omega_inv_vec[j] = Omega_inv;
   }
+  // Rcout << "GetSuffStats. Line 570\n";
   
   for(uword i = 0; i < X.n_rows; i++) {
+    // Rcout << "GetSuffStats. Line 573\n";
     n->GetW(X, i, WfuncTrain, false, hypers); // could replace false with n.is_test
+    // Rcout << "GetSuffStats. Line 574\n";
     for(uword j = 0; j < num_leaves; j++) {
       if((leafs[j]->current_weight) == 1.0){
+        // Rcout << "GetSuffStats. Line 578\n";
         mu_hat_vec[j] = mu_hat_vec[j] + ( trans(hypers.Phi_list[i]) * (R[i]) ) / pow(hypers.sigma, 2);
+        // Rcout << "GetSuffStats. Line 580\n";
         Omega_inv_vec[j] = Omega_inv_vec[j] + ( trans(hypers.Phi_list[i]) * (hypers.Phi_list[i]) ) / pow(hypers.sigma, 2);
+        // Rcout << "GetSuffStats. Line 582\n";
         // Omega_vec[j] = inv_sympd(Omega_inv_vec[j]);
         CovAssign[i] = j;
         break;
       }
     }
   }
-
+  // Rcout << "GetSuffStats. Line 583";
+  
   for(uword j = 0; j < num_leaves; j++){
     Omega_inv_vec[j] = (Omega_inv_vec[j] + trans(Omega_inv_vec[j]))/2;
     Omega_vec[j] = inv_sympd(Omega_inv_vec[j]);
@@ -582,6 +610,8 @@ double LogLT(Node* n, const std::vector<arma::vec>& R, const arma::mat& X,
   std::vector<arma::mat> Omega_vec(num_leaves, arma::zeros<arma::mat>(hypers.J,hypers.J));
   std::vector<arma::mat> Omega_inv_vec(num_leaves, arma::zeros<arma::mat>(hypers.J,hypers.J));
   arma::uvec CovAssign(R.size());
+  // Rcout << "GetSuffStats in LogLT ";
+  
   GetSuffStats(n, R, X, 
                WfuncTrain,
                hypers, mu_hat_vec, Omega_vec, Omega_inv_vec, CovAssign);
